@@ -28,7 +28,7 @@ jobs:
       - name: Checkout internal scripts repo
         uses: actions/checkout@v4
         with:
-          repository: mting314/ll-sorter-scripts
+          repository: hamzaabamboo/ll-sorter-scripts
           ref: main
           path: scripts/internal
           token: ${{ secrets.INTERNAL_REPO_TOKEN }}
@@ -77,18 +77,6 @@ jobs:
 
       - name: Build
         run: PUBLIC_ENV__BASE_URL=/${{ github.event.repository.name }} PUBLIC_ENV__EVENTERNOTE_API_URL=${{ secrets.PUBLIC_ENV__EVENTERNOTE_API_URL }} bun run ci:build
-
-      - name: Commit and push internal scripts repo updates
-        run: |
-          if [ -z "$(git -C scripts/internal status --porcelain)" ]; then
-            echo "No updates in internal scripts repo"
-            exit 0
-          fi
-          git -C scripts/internal add -A
-          git -C scripts/internal commit -m "chore: automated update from LLerNote"
-          git -C scripts/internal fetch origin main
-          git -C scripts/internal rebase origin/main
-          git -C scripts/internal push origin HEAD:main
 
       - name: Commit and push data updates
         run: |
