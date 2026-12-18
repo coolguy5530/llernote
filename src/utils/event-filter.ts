@@ -1,5 +1,7 @@
 import type { EventCategory, Performance } from '~/types';
 import type { AttendanceMap } from '~/utils/attendance/storage';
+import { daysFromToday, isFutureEvent, todayString } from '~/utils/today';
+import { getAliasScore, type EventAliases } from '~/utils/abbreviations';
 
 export interface EventFilters {
   search: string;
@@ -19,19 +21,7 @@ export const EMPTY_FILTERS: EventFilters = {
   categories: []
 };
 
-export const todayString = () => {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-};
-
-export const isFutureEvent = (performance: Performance) => performance.date > todayString();
-
-export const daysFromToday = (date: string) => {
-  const now = new Date();
-  const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-  const [year, month, day] = date.split('-').map(Number);
-  return Math.round((Date.UTC(year!, month! - 1, day!) - todayUtc) / 86400000);
-};
+export { todayString, isFutureEvent, daysFromToday };
 
 export const foldKana = (text: string) =>
   text.toLowerCase().replace(/[ァ-ヶ]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0x60));
@@ -46,7 +36,8 @@ export const filterEvents = (
   performances: Performance[],
   filters: EventFilters,
   attendanceMap: AttendanceMap,
-  performanceCharacters?: Map<string, Set<string>>
+  performanceCharacters?: Map<string, Set<string>>,
+  aliasesOf: EventAliases = () => []
 ): Performance[] => {
   const searchTokens = normalizeSearch(filters.search).split(' ').filter(Boolean);
 
@@ -55,7 +46,11 @@ export const filterEvents = (
       const haystack = normalizeSearch(
         `${p.tourName} ${p.venue} ${p.concertName ?? ''} ${p.performanceName ?? ''} ${p.tourType ?? ''}`
       );
-      if (!searchTokens.every((token) => haystack.includes(token))) return false;
+      if (
+        !searchTokens.every((token) => haystack.includes(token)) &&
+        !getAliasScore(aliasesOf(p.eventId), filters.search)
+      )
+        return false;
     }
     if (filters.multiSeries || filters.seriesIds.length > 0) {
       const matchesMulti = filters.multiSeries && p.seriesIds.length > 1;

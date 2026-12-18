@@ -14,6 +14,8 @@ import { SortTimer } from '~/components/sorter/SortTimer';
 import { LiveSortCard } from '~/components/sorter/LiveSortCard';
 import { LiveSortFiltersBar } from '~/components/sorter/LiveSortFiltersBar';
 import { LiveSortResults } from '~/components/sorter/LiveSortResults';
+import { NoAttendancePrompt } from '~/components/sorter/NoAttendancePrompt';
+import { RetiredCandidatesPanel } from '~/components/sorter/RetiredCandidatesPanel';
 import { useLocalStorage } from '~/hooks/useLocalStorage';
 import {
   EMPTY_LIVE_SORT_FILTERS,
@@ -52,6 +54,7 @@ function SortPage({
 
   const {
     state,
+    attendedCount,
     isEnded,
     progress,
     comparisonsCount,
@@ -66,6 +69,10 @@ function SortPage({
     pickRight,
     pickTie,
     pickUndo,
+    retire,
+    retired,
+    restore,
+    restoreAll,
     start,
     reset
   } = useLiveSortData(filters, unit);
@@ -158,7 +165,15 @@ function SortPage({
               </Text>
             </HStack>
 
+            {attendedCount === 0 && <NoAttendancePrompt />}
+
             <LiveSortFiltersBar filters={filters} onChange={setFilters} />
+
+            <RetiredCandidatesPanel
+              retired={retired}
+              onRestore={restore}
+              onRestoreAll={restoreAll}
+            />
 
             <HStack gap="3" flexWrap="wrap">
               <Button onClick={start} disabled={candidates.length < 2}>
@@ -204,6 +219,7 @@ function SortPage({
               <LiveSortCard
                 candidate={currentPair.left}
                 onPick={pickLeft}
+                onRetire={() => retire(currentPair.left)}
                 setlistOpen={setlistOpen}
                 onToggleSetlist={() => setSetlistOpen((v) => !v)}
                 songOrdinals={songOrdinals}
@@ -211,6 +227,7 @@ function SortPage({
               <LiveSortCard
                 candidate={currentPair.right}
                 onPick={pickRight}
+                onRetire={() => retire(currentPair.right)}
                 setlistOpen={setlistOpen}
                 onToggleSetlist={() => setSetlistOpen((v) => !v)}
                 songOrdinals={songOrdinals}

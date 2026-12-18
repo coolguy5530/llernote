@@ -21,6 +21,7 @@ import { fuzzySearch, getSearchScore, type SearchableItem } from '~/utils/search
 import { displayVenueLocation } from '~/utils/venues';
 import { getPicUrl } from '~/utils/assets';
 import { localizedName } from '~/utils/names';
+import { useAbbreviations } from '~/hooks/useAbbreviations';
 
 type Kind = 'event' | 'song' | 'venue' | 'costume';
 type Result = {
@@ -77,7 +78,15 @@ function ResultThumb({
   );
 }
 
-export default function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
+export default function CommandPalette({
+  open,
+  initialQuery = '',
+  onClose
+}: {
+  open: boolean;
+  initialQuery?: string;
+  onClose: () => void;
+}) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const performances = usePerformances();
@@ -85,6 +94,7 @@ export default function CommandPalette({ open, onClose }: { open: boolean; onClo
   const venues = useVenues();
   const songs = useSongs();
   const songById = useSongById();
+  const { songAliases, eventAliases } = useAbbreviations();
   const { openEvent, openSong, openVenue, openCostume } = useDetail();
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
@@ -105,11 +115,11 @@ export default function CommandPalette({ open, onClose }: { open: boolean; onClo
 
   useEffect(() => {
     if (open) {
-      setQuery('');
+      setQuery(initialQuery);
       setActive(0);
       requestAnimationFrame(() => inputRef.current?.focus());
     }
-  }, [open]);
+  }, [open, initialQuery]);
 
   const groups = useMemo<Group[]>(() => {
     const q = query.trim();
@@ -119,7 +129,8 @@ export default function CommandPalette({ open, onClose }: { open: boolean; onClo
     for (const e of rank(
       performances.map((p) => ({
         id: p.id,
-        name: p.performanceName ? `${p.tourName} ${p.performanceName}` : p.tourName
+        name: p.performanceName ? `${p.tourName} ${p.performanceName}` : p.tourName,
+        aliases: eventAliases(p.eventId)
       })),
       q,
       PER_GROUP
@@ -136,7 +147,12 @@ export default function CommandPalette({ open, onClose }: { open: boolean; onClo
     }
 
     for (const s of rank(
-      songs.map((s) => ({ id: s.id, name: s.name, englishName: s.englishName })),
+      songs.map((s) => ({
+        id: s.id,
+        name: s.name,
+        englishName: s.englishName,
+        aliases: songAliases(s.id)
+      })),
       q,
       PER_GROUP
     )) {
@@ -203,7 +219,9 @@ export default function CommandPalette({ open, onClose }: { open: boolean; onClo
     openEvent,
     openSong,
     openVenue,
-    openCostume
+    openCostume,
+    songAliases,
+    eventAliases
   ]);
 
   const flat = useMemo(() => groups.flatMap((g) => g.items), [groups]);
